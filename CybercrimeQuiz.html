@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Cybercrime Awareness Quiz</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:system-ui,sans-serif;background:#07111f;color:#d0e8f5;min-height:100vh}
+#app{min-height:100vh}
+.page{display:none;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:28px 16px;text-align:center}
+.page.show{display:flex}
+.chip{background:rgba(0,229,184,.1);border:1px solid rgba(0,229,184,.3);border-radius:20px;padding:4px 16px;font-size:11px;letter-spacing:3px;color:#00e5b8;text-transform:uppercase;margin-bottom:16px;display:inline-block}
+h1{font-size:clamp(22px,5vw,40px);font-weight:900;color:#fff;line-height:1.2;margin-bottom:6px}
+h1 span{color:#00e5b8}
+.sub{color:#3d6080;font-size:14px;margin-bottom:26px;letter-spacing:1px}
+.qr-box{background:#0d1f33;border:2px solid #0a3a5c;border-radius:16px;padding:20px;margin-bottom:18px;box-shadow:0 0 40px rgba(0,229,184,.12)}
+.qr-box canvas{border-radius:10px;display:block}
+.qr-lbl{font-size:10px;color:#3d6080;letter-spacing:2px;text-transform:uppercase;margin-top:10px}
+.link-box{background:#0d1f33;border:1px solid #0a3a5c;border-radius:10px;padding:12px 16px;margin-bottom:22px;max-width:380px;width:100%;word-break:break-all;font-size:12px;color:#00e5b8;font-family:monospace;line-height:1.6;cursor:pointer}
+.link-box small{display:block;font-size:10px;color:#3d6080;margin-top:3px}
+.meta{display:flex;gap:24px;margin-bottom:26px;flex-wrap:wrap;justify-content:center}
+.meta-item{text-align:center}
+.meta-v{font-size:26px;font-weight:900;color:#00e5b8;font-family:monospace;line-height:1}
+.meta-l{font-size:10px;color:#3d6080;letter-spacing:2px;text-transform:uppercase;margin-top:2px}
+.btn-start{background:linear-gradient(135deg,#00e5b8,#009980);color:#07111f;border:none;padding:15px 56px;font-size:18px;font-weight:900;letter-spacing:3px;text-transform:uppercase;border-radius:8px;cursor:pointer;box-shadow:0 0 30px rgba(0,229,184,.35);font-family:inherit}
+/* QUIZ */
+#quiz-page{display:none;flex-direction:column;min-height:100vh}
+#quiz-page.show{display:flex}
+.hdr{display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:#0d1f33;border-bottom:1px solid #0a3a5c;position:sticky;top:0;z-index:10;gap:8px;flex-wrap:wrap}
+.logo{font-size:14px;font-weight:900;color:#00e5b8}
+.prog-wrap{flex:1;max-width:240px;margin:0 8px}
+.prog-lbl{display:flex;justify-content:space-between;font-size:10px;color:#3d6080;margin-bottom:4px;font-family:monospace}
+.prog-track{height:3px;background:#0a3a5c;border-radius:2px;overflow:hidden}
+.prog-fill{height:100%;background:linear-gradient(90deg,#00e5b8,#009980);transition:width .4s}
+.score-lbl{font-family:monospace;font-size:13px}
+.score-lbl strong{color:#00e5b8;font-size:16px}
+.timer-area{display:flex;flex-direction:column;align-items:center;padding:18px 0 8px}
+.timer-lbl{font-size:9px;color:#3d6080;letter-spacing:3px;text-transform:uppercase;margin-top:4px}
+.q-area{max-width:700px;margin:0 auto;padding:0 16px 60px;width:100%}
+.sec-tag{display:inline-flex;align-items:center;gap:6px;background:rgba(0,229,184,.07);border:1px solid rgba(0,229,184,.15);border-radius:4px;padding:3px 10px;font-size:10px;letter-spacing:2px;color:#00e5b8;text-transform:uppercase;margin-bottom:14px;font-family:monospace}
+.ctx-box{background:rgba(10,58,92,.4);border-left:3px solid #00e5b8;padding:10px 14px;margin-bottom:12px;border-radius:0 6px 6px 0;font-size:13px;color:#3d6080;font-style:italic;line-height:1.6}
+.q-num{font-size:10px;color:#3d6080;letter-spacing:2px;text-transform:uppercase;margin-bottom:8px;font-family:monospace}
+.q-text{font-size:clamp(16px,2.5vw,21px);font-weight:700;color:#fff;line-height:1.45;margin-bottom:20px}
+.opts{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+@media(max-width:480px){.opts{grid-template-columns:1fr}}
+.opt{display:flex;align-items:center;gap:10px;background:#0d1f33;border:1.5px solid #0a3a5c;border-radius:8px;padding:13px 13px;cursor:pointer;text-align:left;color:#d0e8f5;font-family:inherit;font-size:14px;font-weight:500;transition:all .15s;width:100%}
+.opt:disabled{cursor:not-allowed;opacity:.5}
+.opt.selected{background:rgba(255,87,34,.12);border-color:#ff5722;box-shadow:-3px 0 0 #ff5722;opacity:1!important}
+.opt-key{min-width:26px;height:26px;background:rgba(10,58,92,.8);border:1px solid #0a3a5c;border-radius:4px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:900;color:#00e5b8;font-family:monospace;flex-shrink:0;transition:all .15s}
+.opt.selected .opt-key{background:#ff5722;border-color:#ff5722;color:#fff}
+/* FEEDBACK */
+.overlay{position:fixed;inset:0;background:rgba(7,17,31,.9);display:flex;align-items:center;justify-content:center;z-index:100;backdrop-filter:blur(10px);opacity:0;pointer-events:none;transition:opacity .25s}
+.overlay.show{opacity:1;pointer-events:all}
+.fb-card{background:#0d1f33;border:2px solid #0a3a5c;border-radius:16px;padding:36px 44px;text-align:center;max-width:290px;width:90%}
+.fb-icon{font-size:54px;margin-bottom:10px}
+.fb-msg{font-size:20px;font-weight:900;color:#fff;margin-bottom:4px}
+.fb-sub{font-size:13px;color:#3d6080}
+/* RESULTS */
+.res-hdr{font-size:10px;letter-spacing:4px;color:#00e5b8;text-transform:uppercase;margin-bottom:10px;font-family:monospace}
+.res-title{font-size:28px;font-weight:900;color:#fff;margin-bottom:4px}
+.res-sub{font-size:14px;color:#3d6080;margin-bottom:22px}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;max-width:360px;margin:0 auto 22px;width:100%}
+.stat-box{background:#0d1f33;border:1px solid #0a3a5c;border-radius:8px;padding:14px 8px}
+.stat-v{font-family:monospace;font-size:28px;font-weight:900;line-height:1}
+.stat-l{font-size:9px;color:#3d6080;letter-spacing:2px;text-transform:uppercase;margin-top:3px}
+.grade-box{background:rgba(0,229,184,.08);border:1px solid rgba(0,229,184,.2);border-radius:10px;padding:12px 32px;margin-bottom:24px;display:inline-block}
+.grade-lbl{font-size:10px;color:#3d6080;letter-spacing:2px;text-transform:uppercase}
+.grade-val{font-family:monospace;font-size:40px;font-weight:900;color:#00e5b8}
+.btn-retake{background:transparent;border:2px solid #00e5b8;color:#00e5b8;padding:12px 44px;font-family:inherit;font-size:16px;font-weight:900;letter-spacing:3px;text-transform:uppercase;border-radius:8px;cursor:pointer;margin-bottom:12px;display:block}
+.btn-home{background:transparent;border:1px solid #0a3a5c;color:#3d6080;padding:10px 32px;font-family:inherit;font-size:13px;font-weight:700;letter-spacing:2px;text-transform:uppercase;border-radius:8px;cursor:pointer}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- HOME -->
+<div class="page show" id="home-page">
+  <div class="chip">Telangana Police · Cyber Awareness</div>
+  <h1>Digital Safety &<br/><span>Cybercrime Quiz</span></h1>
+  <p class="sub">28 Questions · 15 seconds each · 5 Sections</p>
+
+  <div class="qr-box">
+    <div style="font-size:10px;color:#3d6080;letter-spacing:2px;text-transform:uppercase;margin-bottom:12px">📱 Scan QR to open on any device</div>
+    <canvas id="qr-canvas" width="180" height="180"></canvas>
+    <div class="qr-lbl">Or share the link below 👇</div>
+  </div>
+
+  <div class="link-box" onclick="copyLink()">
+    🔗 <span id="url-text">Loading...</span>
+    <small>Tap to copy &amp; share via WhatsApp / SMS</small>
+  </div>
+
+  <div class="meta">
+    <div class="meta-item"><div class="meta-v">28</div><div class="meta-l">Questions</div></div>
+    <div class="meta-item"><div class="meta-v">15s</div><div class="meta-l">Per Question</div></div>
+    <div class="meta-item"><div class="meta-v">5</div><div class="meta-l">Sections</div></div>
+  </div>
+
+  <button class="btn-start" onclick="startQuiz()">▶  START QUIZ</button>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz-page">
+  <div class="hdr">
+    <span class="logo">⬡ CyberQuiz</span>
+    <div class="prog-wrap">
+      <div class="prog-lbl"><span id="q-lbl">Q 1/28</span><span id="q-pct">0%</span></div>
+      <div class="prog-track"><div class="prog-fill" id="prog-fill" style="width:0%"></div></div>
+    </div>
+    <div class="score-lbl">✅ <strong id="live-score">0</strong></div>
+  </div>
+
+  <div class="timer-area">
+    <svg width="84" height="84" viewBox="0 0 84 84" style="transform:rotate(-90deg)">
+      <circle cx="42" cy="42" r="38" fill="none" stroke="#0a3a5c" stroke-width="6"/>
+      <circle id="timer-ring" cx="42" cy="42" r="38" fill="none" stroke="#00e5b8" stroke-width="6"
+        stroke-linecap="round" stroke-dasharray="238.76" stroke-dashoffset="0"
+        style="transition:stroke-dashoffset 1s linear,stroke .3s"/>
+      <text id="timer-txt" x="42" y="42" fill="#00e5b8" text-anchor="middle" dominant-baseline="central"
+        style="font-size:22px;font-weight:900;font-family:monospace;transform:rotate(90deg) translate(0,-84px)">15</text>
+    </svg>
+    <div class="timer-lbl">seconds left</div>
+  </div>
+
+  <div class="q-area" id="q-area"></div>
+</div>
+
+<!-- RESULTS -->
+<div class="page" id="result-page">
+  <div class="res-hdr">▪ Quiz Complete ▪</div>
+  <svg width="150" height="150" viewBox="0 0 150 150" style="transform:rotate(-90deg);margin:0 auto 16px;display:block">
+    <circle cx="75" cy="75" r="60" fill="none" stroke="#0a3a5c" stroke-width="9"/>
+    <circle id="res-ring" cx="75" cy="75" r="60" fill="none" stroke="#00e5b8" stroke-width="9"
+      stroke-linecap="round" stroke-dasharray="376.99" stroke-dashoffset="376.99"
+      style="transition:stroke-dashoffset 1.5s ease"/>
+    <text id="res-pct" x="75" y="68" fill="#fff" text-anchor="middle" dominant-baseline="central"
+      style="font-size:30px;font-weight:900;font-family:monospace;transform:rotate(90deg) translate(0,-150px)">0%</text>
+    <text x="75" y="92" fill="#3d6080" text-anchor="middle" dominant-baseline="central"
+      style="font-size:10px;letter-spacing:2px;font-family:monospace;transform:rotate(90deg) translate(0,-150px)">SCORE</text>
+  </svg>
+  <h2 class="res-title" id="res-title">Well Done!</h2>
+  <p class="res-sub" id="res-sub">Quiz complete</p>
+  <div class="stats">
+    <div class="stat-box"><div class="stat-v" style="color:#00e5b8" id="s-correct">0</div><div class="stat-l">Correct</div></div>
+    <div class="stat-box"><div class="stat-v" style="color:#ff4444" id="s-wrong">0</div><div class="stat-l">Wrong</div></div>
+    <div class="stat-box"><div class="stat-v" style="color:#ffaa00" id="s-skip">0</div><div class="stat-l">Skipped</div></div>
+  </div>
+  <div class="grade-box"><div class="grade-lbl">Your Grade</div><div class="grade-val" id="grade-val">A</div></div>
+  <button class="btn-retake" onclick="startQuiz()">↺ Retake Quiz</button>
+  <button class="btn-home" onclick="goHome()">⬡ Back to Home</button>
+</div>
+
+<!-- FEEDBACK -->
+<div class="overlay" id="overlay">
+  <div class="fb-card">
+    <div class="fb-icon" id="fb-icon">✅</div>
+    <div class="fb-msg" id="fb-msg">Answer Recorded!</div>
+    <div class="fb-sub" id="fb-sub">Next question loading…</div>
+  </div>
+</div>
+
+</div>
+
+<!-- Tiny QR Generator (pure JS, no internet needed) -->
+<script>
+// QR Code generator — pure JS, works offline
+// Based on Kazuhiko Arase's QRCode.js (MIT)
+var QRCode=function(){function a(a){this.mode=a}a.MODE_NUMBER=1;a.MODE_ALPHA_NUM=2;a.MODE_8BIT_BYTE=4;a.MODE_KANJI=8;function b(a,b){this.totalCount=a,this.dataCount=b}function c(){this.buffer=[],this.length=0}c.prototype={get:function(a){var b=Math.floor(a/8);return(this.buffer[b]>>>7-a%8&1)==1},put:function(a,b){for(var c=0;c<b;c++)this.putBit((a>>>b-c-1&1)==1)},getLengthInBits:function(){return this.length},putBit:function(a){var b=Math.floor(this.length/8);this.buffer.length<=b&&this.buffer.push(0),a&&(this.buffer[b]|=128>>>this.length%8),this.length++}};function d(a){this.typeNumber=a,this.errorCorrectLevel=e.M,this.modules=null,this.moduleCount=0,this.dataCache=null,this.dataList=[]}var e={L:1,M:0,Q:3,H:2};d.prototype={addData:function(a){var b=new j(a);this.dataList.push(b),this.dataCache=null},isDark:function(a,b){if(a<0||this.moduleCount<=a||b<0||this.moduleCount<=b)throw new Error(a+","+b);return this.modules[a][b]},getModuleCount:function(){return this.moduleCount},make:function(){this.makeImpl(!1,this.getBestMaskPattern())},makeImpl:function(a,b){this.moduleCount=4*this.typeNumber+17,this.modules=new Array(this.moduleCount);for(var c=0;c<this.moduleCount;c++){this.modules[c]=new Array(this.moduleCount);for(var d=0;d<this.moduleCount;d++)this.modules[c][d]=null}this.setupPositionProbePattern(0,0),this.setupPositionProbePattern(this.moduleCount-7,0),this.setupPositionProbePattern(0,this.moduleCount-7),this.setupPositionAdjustPattern(),this.setupTimingPattern(),this.setupTypeInfo(a,b),this.typeNumber>=7&&this.setupTypeNumber(a),null==this.dataCache&&(this.dataCache=d.createData(this.typeNumber,this.errorCorrectLevel,this.dataList)),this.mapData(this.dataCache,b)},setupPositionProbePattern:function(a,b){for(var c=-1;c<=7;c++)if(!(a+c<=-1||this.moduleCount<=a+c))for(var d=-1;d<=7;d++){if(b+d<=-1||this.moduleCount<=b+d)continue;this.modules[a+c][b+d]=0<=c&&c<=6&&0==d||0<=c&&c<=6&&6==d||0==c&&0<=d&&d<=6||6==c&&0<=d&&d<=6||2<=c&&c<=4&&2<=d&&d<=4}},getBestMaskPattern:function(){for(var a=0,b=0,c=0;c<8;c++){this.makeImpl(!0,c);var d=f.getLostPoint(this);(0==c||a>d)&&(a=d,b=c)}return b},setupTimingPattern:function(){for(var a=8;a<this.moduleCount-8;a++)null==this.modules[a][6]&&(this.modules[a][6]=a%2==0);for(var b=8;b<this.moduleCount-8;b++)null==this.modules[6][b]&&(this.modules[6][b]=b%2==0)},setupPositionAdjustPattern:function(){for(var a=f.getPatternPosition(this.typeNumber),b=0;b<a.length;b++)for(var c=0;c<a.length;c++){var d=a[b],e=a[c];if(null==this.modules[d][e]){for(var g=-2;g<=2;g++)for(var h=-2;h<=2;h++)this.modules[d+g][e+h]=-2==g||2==g||-2==h||2==h||0==g&&0==h}}},setupTypeNumber:function(a){for(var b=f.getBCHTypeNumber(this.typeNumber),c=0;c<18;c++){var d=!a&&(b>>c&1)==1;this.modules[Math.floor(c/3)][c%3+this.moduleCount-8-3]=d}for(var e=0;e<18;e++){var d=!a&&(b>>e&1)==1;this.modules[e%3+this.moduleCount-8-3][Math.floor(e/3)]=d}},setupTypeInfo:function(a,b){for(var c=f.getBCHTypeInfo(this.errorCorrectLevel<<3|b),d=0;d<15;d++){var e=!a&&(c>>d&1)==1;d<6?this.modules[d][8]=e:d<8?this.modules[d+1][8]=e:this.modules[this.moduleCount-15+d][8]=e}for(var g=0;g<15;g++){var e=!a&&(c>>g&1)==1;g<8?this.modules[8][this.moduleCount-g-1]=e:g<9?this.modules[8][15-g-1+1]=e:this.modules[8][15-g-1]=e}this.modules[this.moduleCount-8][8]=!a},mapData:function(a,b){for(var c=-1,d=this.moduleCount-1,e=7,g=0,h=this.moduleCount-1;h>0;h-=2)for(6==h&&h--;;){for(var i=0;i<2;i++){if(null==this.modules[d][h-i]){var j=!1;g<a.length&&(j=(a[g]>>>e&1)==1);var k=f.getMask(b,d,h-i);k&&(j=!j),this.modules[d][h-i]=j,e--,-1==e&&(g++,e=7)}}if((d+=c)<0||this.moduleCount<=d){d-=c,c=-c;break}}}},d.PAD0=236,d.PAD1=17,d.createData=function(a,b,c){for(var e=h.getRSBlocks(a,b),g=new l,i=0;i<c.length;i++){var j=c[i];g.put(j.mode,4),g.put(j.getLength(),f.getLengthInBits(j.mode,a)),j.write(g)}for(var k=0,n=0;n<e.length;n++)k+=e[n].dataCount;if(g.getLengthInBits()>8*k)throw new Error("code length overflow. ("+g.getLengthInBits()+">"+8*k+")");for(g.getLengthInBits()+4<=8*k&&g.put(0,4);g.getLengthInBits()%8!=0;)g.putBit(!1);for(;;){if(g.getLengthInBits()>=8*k)break;if(g.put(d.PAD0,8),g.getLengthInBits()>=8*k)break;g.put(d.PAD1,8)}return d.createBytes(g,e)},d.createBytes=function(a,b){for(var c=0,e=0,f=0,g=new Array(b.length),h=new Array(b.length),i=0;i<b.length;i++){var j=b[i].dataCount,k=b[i].totalCount-j;e=Math.max(e,j),f=Math.max(f,k),g[i]=new Array(j);for(var l=0;l<g[i].length;l++)g[i][l]=255&a.buffer[c++];h[i]=new Array(k);for(var n=0;n<h[i].length;n++)h[i][n]=255&a.buffer[c++]}var o=0,p=new Array(b.reduce(function(a,b){return a+b.totalCount},0));for(var q=0;q<e;q++)for(var i=0;i<b.length;i++)q<g[i].length&&(p[o++]=g[i][q]);for(var r=0;r<f;r++)for(var i=0;i<b.length;i++)r<h[i].length&&(p[o++]=h[i][r]);return p};var f={PATTERN_POSITION_TABLE:[[],[6,18],[6,22],[6,26],[6,30],[6,34],[6,22,38],[6,24,42],[6,26,46],[6,28,50],[6,30,54],[6,32,58],[6,34,62],[6,26,46,66],[6,26,48,70],[6,26,50,74],[6,30,54,78],[6,30,56,82],[6,30,58,86],[6,34,62,90],[6,28,50,72,94],[6,26,50,74,98],[6,30,54,78,102],[6,28,54,80,106],[6,32,58,84,110],[6,30,58,86,114],[6,34,62,90,118],[6,26,50,74,98,122],[6,30,54,78,102,126],[6,26,52,78,104,130],[6,30,56,82,108,134],[6,34,60,86,112,138],[6,30,58,86,114,142],[6,34,62,90,118,146],[6,30,56,84,112,140,168],[6,32,58,86,114,142,170],[6,34,60,88,116,144,172],[6,26,54,82,110,138,166],[6,30,58,86,114,142,170],[6,34,62,90,118,146,174]],G15:1335,G18:7973,G15_MASK:21522,getBCHTypeInfo:function(a){for(var b=a<<10;f.getBCHDigit(b)-f.getBCHDigit(f.G15)>=0;)b^=f.G15<<f.getBCHDigit(b)-f.getBCHDigit(f.G15);return(a<<10|b)^f.G15_MASK},getBCHTypeNumber:function(a){for(var b=a<<12;f.getBCHDigit(b)-f.getBCHDigit(f.G18)>=0;)b^=f.G18<<f.getBCHDigit(b)-f.getBCHDigit(f.G18);return a<<12|b},getBCHDigit:function(a){for(var b=0;0!=a;)b++,a>>>=1;return b},getPatternPosition:function(a){return f.PATTERN_POSITION_TABLE[a-1]},getMask:function(a,b,c){switch(a){case 0:return(b+c)%2==0;case 1:return b%2==0;case 2:return c%3==0;case 3:return(b+c)%3==0;case 4:return(Math.floor(b/2)+Math.floor(c/3))%2==0;case 5:return b*c%2+b*c%3==0;case 6:return(b*c%2+b*c%3)%2==0;case 7:return(b*c%3+(b+c)%2)%2==0}},getLostPoint:function(a){for(var b=a.getModuleCount(),c=0,d=0;d<b;d++){for(var e=0,g=0;g<b;g++){for(var h=0,i=-1;i<=1;i++)for(var j=-1;j<=1;j++){if(d+i<0||b<=d+i||g+j<0||b<=g+j)continue;a.isDark(d+i,g+j)==a.isDark(d,g)&&h++}h>5&&(c+=3+h-5)}for(var k=0;k<b-1;k++)a.isDark(d,k)&&!a.isDark(d,k+1)&&a.isDark(d,k+2)&&a.isDark(d,k+3)&&a.isDark(d,k+4)&&!a.isDark(d,k+5)&&a.isDark(d,k+6)&&(c+=40),a.isDark(k,d)&&!a.isDark(k+1,d)&&a.isDark(k+2,d)&&a.isDark(k+3,d)&&a.isDark(k+4,d)&&!a.isDark(k+5,d)&&a.isDark(k+6,d)&&(c+=40)}for(var l=0;l<b-1;l++)for(var m=0;m<b-1;m++){var n=0;a.isDark(l,m)&&n++,a.isDark(l+1,m)&&n++,a.isDark(l,m+1)&&n++,a.isDark(l+1,m+1)&&n++,(0==n||4==n)&&(c+=3)}c+=Math.abs(100*e-50)*10;return c},getLengthInBits:function(a,b){if(1<=b&&b<10)switch(a){case 1:return 10;case 2:return 9;case 4:return 8;case 8:return 8;default:throw new Error("mode:"+a)}else if(b<27)switch(a){case 1:return 12;case 2:return 11;case 4:return 16;case 8:return 10;default:throw new Error("mode:"+a)}else{if(!(b<41))throw new Error("type:"+b);switch(a){case 1:return 14;case 2:return 13;case 4:return 16;case 8:return 12;default:throw new Error("mode:"+a)}}},getRSBlocks:function(a,b){var c=h.getRSBlockTable(a,b);if(void 0==c)throw new Error("bad rs block @ typeNumber:"+a+"/errorCorrectLevel:"+b);var d=c.length/3,e=[];for(var f=0;f<d;f++)for(var g=c[3*f+0],h=c[3*f+1],i=c[3*f+2],j=0;j<g;j++)e.push(new this.RSBlock(h,i));return e},RSBlock:function(a,b){return{totalCount:a,dataCount:b}}},g=function(){this.buffer=[],this.length=0};g.prototype={get:function(a){var b=Math.floor(a/8);return(this.buffer[b]>>>7-a%8&1)==1},put:function(a,b){for(var c=0;c<b;c++)this.putBit((a>>>b-c-1&1)==1)},getLengthInBits:function(){return this.length},putBit:function(a){var b=Math.floor(this.length/8);this.buffer.length<=b&&this.buffer.push(0),a&&(this.buffer[b]|=128>>>this.length%8),this.length++}};var h={getRSBlockTable:function(a,b){switch(b){case e.L:return this.RS_BLOCK_TABLE[(a-1)*4+0];case e.M:return this.RS_BLOCK_TABLE[(a-1)*4+1];case e.Q:return this.RS_BLOCK_TABLE[(a-1)*4+2];case e.H:return this.RS_BLOCK_TABLE[(a-1)*4+3];default:return void 0}},RS_BLOCK_TABLE:[[1,26,19],[1,26,16],[1,26,13],[1,26,9],[1,44,34],[1,44,28],[1,44,22],[1,44,16],[1,70,55],[1,70,44],[2,35,17],[2,35,13],[1,100,80],[2,50,32],[2,50,24],[4,25,9],[1,134,108],[2,67,43],[2,33,15,2,34,16],[2,33,11,2,34,12],[2,86,68],[4,43,27],[4,43,19],[4,43,15],[2,98,78],[4,49,31],[2,32,14,4,33,15],[4,39,13,1,40,14],[2,121,97],[2,60,38,2,61,39],[4,40,18,2,41,19],[4,40,14,2,41,15],[2,146,116],[3,58,36,2,59,37],[4,36,16,4,37,17],[4,36,12,4,37,13],[2,86,68,2,87,69],[4,69,43,1,70,44],[6,43,19,2,44,20],[6,43,15,2,44,16],[4,101,81],[1,80,50,4,81,51],[4,50,22,4,51,23],[3,36,12,8,37,13],[2,116,92,2,117,93],[6,58,36,2,59,37],[4,46,20,6,47,21],[7,42,14,4,43,15],[4,133,107],[8,59,37,1,60,38],[8,44,20,4,45,21],[12,33,11,4,34,12],[3,145,115,1,146,116],[4,64,40,5,65,41],[11,36,16,5,37,17],[11,36,12,5,37,13],[5,109,87,1,110,88],[5,65,41,5,66,42],[5,54,24,7,55,25],[11,36,12],[5,122,98,1,123,99],[7,73,45,3,74,46],[15,43,19,2,44,20],[3,45,15,13,46,16],[1,135,107,5,136,108],[10,74,46,1,75,47],[1,50,22,15,51,23],[2,42,14,17,43,15],[5,150,120,1,151,121],[9,69,43,4,70,44],[17,50,22,1,51,23],[2,42,14,19,43,15],[3,141,113,4,142,114],[3,70,44,11,71,45],[17,47,21,4,48,22],[9,39,13,16,40,14],[3,135,107,5,136,108],[3,67,41,13,68,42],[15,54,24,5,55,25],[15,43,15,10,44,16],[4,144,116,4,145,117],[17,68,42],[17,50,22,6,51,23],[19,46,16,6,47,17],[2,139,111,7,140,112],[17,74,46],[7,54,24,16,55,25],[34,37,13],[4,151,121,5,152,122],[4,75,47,14,76,48],[11,54,24,14,55,25],[16,45,15,14,46,16],[6,147,117,4,148,118],[6,73,45,14,74,46],[11,54,24,16,55,25],[30,46,16,2,47,17],[8,132,106,4,133,107],[8,75,47,13,76,48],[7,54,24,22,55,25],[22,45,15,13,46,16],[10,142,114,2,143,115],[19,74,46,4,75,47],[28,50,22,6,51,23],[33,46,16,4,47,17],[8,152,122,4,153,123],[22,73,45,3,74,46],[8,53,23,26,54,24],[12,45,15,28,46,16],[3,147,117,10,148,118],[3,73,45,23,74,46],[4,54,24,31,55,25],[11,45,15,31,46,16],[7,146,116,7,147,117],[21,73,45,7,74,46],[1,53,23,37,54,24],[19,45,15,26,46,16],[5,145,115,10,146,116],[19,75,47,10,76,48],[15,54,24,25,55,25],[23,45,15,25,46,16],[13,145,115,3,146,116],[2,74,46,29,75,47],[42,54,24,1,55,25],[23,45,15,28,46,16],[17,145,115],[10,74,46,23,75,47],[10,54,24,35,55,25],[19,45,15,35,46,16],[17,145,115,1,146,116],[14,74,46,21,75,47],[29,54,24,19,55,25],[11,45,15,46,46,16],[13,145,115,6,146,116],[14,74,46,23,75,47],[44,54,24,7,55,25],[59,46,16,1,47,17],[12,151,121,7,152,122],[12,75,47,26,76,48],[39,54,24,14,55,25],[22,45,15,41,46,16],[6,151,121,14,152,122],[6,75,47,34,76,48],[46,54,24,10,55,25],[2,45,15,64,46,16],[17,152,122,4,153,123],[29,74,46,14,75,47],[49,54,24,10,55,25],[24,45,15,46,46,16],[4,152,122,18,153,123],[13,74,46,32,75,47],[48,54,24,14,55,25],[42,45,15,32,46,16],[20,147,117,4,148,118],[40,75,47,7,76,48],[43,54,24,22,55,25],[10,45,15,67,46,16],[19,148,118,6,149,119],[18,75,47,31,76,48],[34,54,24,34,55,25],[20,45,15,61,46,16]]};var i=function(){};i.stringToBytes=function(a){for(var b=[],c=0;c<a.length;c++){var d=a.charCodeAt(c);b.push(255&d)}return b};var j=function(a){this.mode=4,this.data=a};j.prototype={getLength:function(){return i.stringToBytes(this.data).length},write:function(a){for(var b=i.stringToBytes(this.data),c=0;c<b.length;c++)a.put(b[c],8)}};var k=function(){this.typeNumber=1,this.errorCorrectLevel=e.M};k.prototype={setTypeNumber:function(a){return this.typeNumber=a,this},setErrorCorrectLevel:function(a){return this.errorCorrectLevel=a,this},addData:function(a){return this.qrCode=null,this.data=a,this},make:function(){this.qrCode=new d(this.typeNumber);for(var a=0;;a++){try{this.qrCode.errorCorrectLevel=this.errorCorrectLevel,this.qrCode.addData(this.data),this.qrCode.make();break}catch(b){if(a>=39)throw b;this.qrCode=new d(++this.typeNumber)}}return this},renderToCanvas:function(a,b,c){var d=this.qrCode.getModuleCount(),e=b||200,f=Math.floor(e/d);a.width=f*d,a.height=f*d;var g=a.getContext("2d");g.fillStyle=c||"#ffffff",g.fillRect(0,0,a.width,a.height);for(var h=0;h<d;h++)for(var i=0;i<d;i++)g.fillStyle=this.qrCode.isDark(h,i)?"#00e5b8":"#0d1f33",g.fillRect(i*f,h*f,f,f)}};window.QRMaker=k}();
+</script>
+
+<script>
+const QUESTIONS=[
+  {sec:"A – Digital Footprint",q:"What is a digital footprint?",opts:["Only social media posts","Trail of data created while using the internet","Only browsing history","Only emails sent"],ans:1},
+  {sec:"A – Digital Footprint",q:"Example of a passive digital footprint?",opts:["Posting photos","Commenting online","Cookies tracking behavior","Uploading resumes"],ans:2},
+  {sec:"A – Digital Footprint",q:"Why is online data considered permanent?",opts:["Stored only locally","Due to backups, archives & screenshots","Only for legal reasons","Because of slow deletion"],ans:1},
+  {sec:"A – Digital Footprint",q:"% of employers who screen social media?",opts:["50%","70%","90%","100%"],ans:2},
+  {sec:"A – Digital Footprint",q:'Purpose of the "24-Hour Rule"?',opts:["Delay internet usage","Avoid oversharing & regretful posts","Increase engagement","Track analytics"],ans:1},
+  {sec:"B – Cyberbullying",q:"Cyberbullying involves:",opts:["One-time message","Repeated intentional harm online","Legal disputes","Only fake accounts"],ans:1},
+  {sec:"B – Cyberbullying",q:"Which is NOT a type of online harassment?",opts:["Doxxing","Sextortion","Encryption","Trolling"],ans:2},
+  {sec:"B – Cyberbullying",q:"Cyberbullying stops after reporting in what % of cases?",opts:["50%","60%","78.6%","90%"],ans:2},
+  {sec:"B – Cyberbullying",q:"IPC section for online stalking?",opts:["420","354D","302","120B"],ans:1},
+  {sec:"B – Cyberbullying",q:"First step in handling victims?",opts:["Investigate","Believe and validate","Report immediately","Collect evidence"],ans:1},
+  {sec:"C – Financial Cybercrime",q:"Psychological tactic creating panic in scams?",opts:["Humor","Fear","Loyalty","Neutral tone"],ans:1},
+  {sec:"C – Financial Cybercrime",q:"Common trigger used by scammers?",opts:['"Act later"','"Offer expires soon"','"No action required"','"Think slowly"'],ans:1},
+  {sec:"C – Financial Cybercrime",q:"Why allow small withdrawals in investment fraud?",opts:["System error","Build trust","Testing server","Compliance rules"],ans:1},
+  {sec:"C – Financial Cybercrime",q:"Red flag in matrimonial fraud?",opts:["Avoiding video calls","Sharing family details","Normal communication","Meeting in person"],ans:0},
+  {sec:"C – Financial Cybercrime",q:"NEVER do this in UPI fraud?",opts:["Verify requests","Share OTP/PIN","Monitor transactions","Report fraud"],ans:1},
+  {sec:"D – AI Cybercrime",q:"AI threat that mimics voices?",opts:["Phishing","Deepfake","Voice cloning","Malware"],ans:2},
+  {sec:"D – AI Cybercrime",q:"Why are AI phishing messages dangerous?",opts:["Hard to read","Easily detected","Highly realistic","Always spam"],ans:2},
+  {sec:"D – AI Cybercrime",q:"Major impact of AI cybercrime?",opts:["Increased trust","Loss of trust","Lower risks","Better privacy"],ans:1},
+  {sec:"E – Prevention",q:"NOT part of 10 Golden Rules?",opts:["Share OTP","MFA","Verify identities","Backup data"],ans:0},
+  {sec:"E – Prevention",q:"Emergency helpline for cyber fraud in India?",opts:["100","108","1930","181"],ans:2},
+  {sec:"Case 1 – Digital Arrest",ctx:"Hyderabad IT employee got a fake CBI video call claiming Aadhaar linked to money laundering, asked to transfer funds.",q:"Type of scam?",opts:["Investment Fraud","Digital Arrest Scam","Loan Fraud","APK Fraud"],ans:1},
+  {sec:"Case 1 – Digital Arrest",ctx:"Hyderabad IT employee got a fake CBI video call claiming Aadhaar linked to money laundering, asked to transfer funds.",q:"First action to take?",opts:["Transfer money","Install remote app","Disconnect & verify via official channels","Ignore evidence"],ans:2},
+  {sec:"Case 2 – Job Scam",ctx:"Cyberabad student joined Telegram group promising ₹5,000/day. Got ₹500 first, then lost ₹60,000.",q:"Fraud type?",opts:["Investment Fraud","Part-Time Job Fraud","Matrimonial Fraud","QR Code Scam"],ans:1},
+  {sec:"Case 2 – Job Scam",ctx:"Cyberabad student joined Telegram group promising ₹5,000/day. Got ₹500 first, then lost ₹60,000.",q:"Tactic used most?",opts:["Authority","Fear","Greed","Sympathy"],ans:2},
+  {sec:"Case 3 – QR Scam",ctx:"Telangana shopkeeper scanned a QR code sent by customer for payment and lost ₹25,000.",q:"Correct preventive step?",opts:["Share OTP with sender","Scan any QR received","Verify request before scanning","Install remote app"],ans:2},
+  {sec:"Case 4 – APK Fraud",ctx:"Employee installed trading APK from WhatsApp. His contacts later received money requests.",q:"What happened?",opts:["Phone auto-upgraded","WhatsApp hijacked via malicious APK","Brightness changed","Data backed up"],ans:1},
+  {sec:"Case 5 – AI Voice Scam",ctx:"Finance manager got a call in CEO's voice requesting urgent fund transfer.",q:"What should manager do?",opts:["Transfer immediately","Ignore the call","Verify via alternate official channel","Install verification app"],ans:2},
+  {sec:"Case 5 – AI Voice Scam",ctx:"Finance manager got a call in CEO's voice requesting urgent fund transfer.",q:"Threat category?",opts:["Financial phishing","Social engineering","AI cybercrime – voice cloning","SMS fraud"],ans:2},
+];
+const KEYS=["A","B","C","D"];
+let cur=0,score=0,wrong=0,skipped=0,locked=false,timeLeft=15,timerID=null;
+
+// Init QR + URL
+window.onload=function(){
+  var url=window.location.href;
+  document.getElementById("url-text").textContent=url;
+  try{
+    new QRMaker().setTypeNumber(0).setErrorCorrectLevel("M").addData(url).make()
+      .renderToCanvas(document.getElementById("qr-canvas"),180);
+  }catch(e){
+    var c=document.getElementById("qr-canvas"),ctx=c.getContext("2d");
+    ctx.fillStyle="#0d1f33";ctx.fillRect(0,0,180,180);
+    ctx.fillStyle="#00e5b8";ctx.font="12px monospace";ctx.fillText("Share link above",10,90);
+  }
+};
+
+function copyLink(){
+  var url=window.location.href;
+  if(navigator.clipboard){navigator.clipboard.writeText(url).then(()=>alert("✅ Link copied!\n\nPaste it in WhatsApp or SMS to share the quiz."));}
+  else{alert("Copy this link:\n\n"+url);}
+}
+
+function show(id){
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("show"));
+  document.getElementById("quiz-page").style.display="none";
+  if(id==="quiz-page"){document.getElementById("quiz-page").style.display="flex";}
+  else{document.getElementById(id).classList.add("show");}
+}
+
+function goHome(){show("home-page");}
+
+function startQuiz(){
+  cur=0;score=0;wrong=0;skipped=0;locked=false;timeLeft=15;
+  clearInterval(timerID);
+  show("quiz-page");
+  renderQ();
+}
+
+function renderQ(){
+  locked=false;
+  var q=QUESTIONS[cur];
+  var pct=Math.round(cur/QUESTIONS.length*100);
+  document.getElementById("q-lbl").textContent="Q "+(cur+1)+"/"+QUESTIONS.length;
+  document.getElementById("q-pct").textContent=pct+"%";
+  document.getElementById("prog-fill").style.width=pct+"%";
+  document.getElementById("live-score").textContent=score;
+
+  var html="<div class='sec-tag'>"+q.sec+"</div>";
+  if(q.ctx)html+="<div class='ctx-box'>"+q.ctx+"</div>";
+  html+="<div class='q-num'>Question "+(cur+1)+" of "+QUESTIONS.length+"</div>";
+  html+="<div class='q-text'>"+q.q+"</div>";
+  html+="<div class='opts'>";
+  q.opts.forEach(function(opt,i){
+    html+="<button class='opt' id='opt"+i+"' onclick='pick("+i+")'><span class='opt-key'>"+KEYS[i]+"</span>"+opt+"</button>";
+  });
+  html+="</div>";
+  document.getElementById("q-area").innerHTML=html;
+  startTimer();
+}
+
+function startTimer(){
+  timeLeft=15;updateTimer();
+  clearInterval(timerID);
+  timerID=setInterval(function(){
+    timeLeft--;updateTimer();
+    if(timeLeft<=0){clearInterval(timerID);doTimeout();}
+  },1000);
+}
+
+function updateTimer(){
+  var circ=238.76,offset=circ*(1-timeLeft/15);
+  var ring=document.getElementById("timer-ring");
+  var txt=document.getElementById("timer-txt");
+  ring.style.strokeDashoffset=offset;
+  var color=timeLeft<=5?"#ff4444":timeLeft<=9?"#ffaa00":"#00e5b8";
+  ring.style.stroke=color;txt.style.fill=color;
+  txt.textContent=timeLeft;
+}
+
+function pick(i){
+  if(locked)return;
+  clearInterval(timerID);
+  locked=true;
+  document.querySelectorAll(".opt").forEach(function(b){b.disabled=true;});
+  document.getElementById("opt"+i).classList.add("selected");
+  var correct=i===QUESTIONS[cur].ans;
+  if(correct)score++;else wrong++;
+  showFeedback(correct?"correct":"wrong");
+  setTimeout(function(){hideFeedback();advance();},1800);
+}
+
+function doTimeout(){
+  locked=true;skipped++;
+  document.querySelectorAll(".opt").forEach(function(b){b.disabled=true;});
+  showFeedback("timeout");
+  setTimeout(function(){hideFeedback();advance();},1800);
+}
+
+function showFeedback(type){
+  var icon=type==="correct"?"✅":type==="wrong"?"❌":"⏱️";
+  var msg=type==="timeout"?"Time's Up!":"Answer Recorded!";
+  var sub=type==="timeout"?"Moving to next question…":"Next question loading…";
+  document.getElementById("fb-icon").textContent=icon;
+  document.getElementById("fb-msg").textContent=msg;
+  document.getElementById("fb-sub").textContent=sub;
+  document.getElementById("overlay").classList.add("show");
+}
+function hideFeedback(){document.getElementById("overlay").classList.remove("show");}
+
+function advance(){
+  var next=cur+1;
+  if(next>=QUESTIONS.length){showResults();return;}
+  cur=next;renderQ();
+}
+
+function showResults(){
+  show("result-page");
+  var pct=Math.round(score/QUESTIONS.length*100);
+  var circ=376.99,offset=circ*(1-pct/100);
+  document.getElementById("res-pct").textContent=pct+"%";
+  document.getElementById("s-correct").textContent=score;
+  document.getElementById("s-wrong").textContent=wrong;
+  document.getElementById("s-skip").textContent=skipped;
+  setTimeout(function(){document.getElementById("res-ring").style.strokeDashoffset=offset;},100);
+  var grade=pct>=90?"A+":pct>=80?"A":pct>=70?"B+":pct>=60?"B":pct>=50?"C":"D";
+  var title=pct>=80?"Excellent! 🏆":pct>=60?"Good Work! 👍":"Keep Learning! 📚";
+  var sub=score+" correct out of "+QUESTIONS.length+" questions";
+  document.getElementById("grade-val").textContent=grade;
+  document.getElementById("res-title").textContent=title;
+  document.getElementById("res-sub").textContent=sub;
+}
+</script>
+</body>
+</html>
